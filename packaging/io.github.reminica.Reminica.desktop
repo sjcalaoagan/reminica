@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Reminica
+Comment=Recreate compact digital camera footage and sound
+Exec=reminica %F
+Icon=io.github.reminica.Reminica
+Terminal=false
+Categories=AudioVideo;Video;Qt;
+MimeType=video/mp4;video/quicktime;video/x-matroska;video/x-msvideo;video/webm;
+StartupNotify=true
