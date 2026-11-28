@@ -24,13 +24,13 @@ const camera = (name, description, colors, settings = {}) => Object.freeze({
   name, description, colors, settings: Object.freeze({ ...defaults, ...settings, name }),
 });
 export const cameras = [
-  camera('Nostalgic Digicam', 'A little imperfect. A little unforgettable.', ['#6f7972', '#f0aa87']),
-  camera('Warm Summer', 'Sun-drenched afternoons, held a little longer.', ['#8c9c62', '#e8b76d'], { temperature: .48, saturation: 1.25, exposure: .15, blur: .9, bloom: .3 }),
-  camera('Cyber-shot Inspired', 'Cool shadows and that unmistakable flash.', ['#729baf', '#c6ced0'], { temperature: -.3, contrast: 1.16, blur: .3, bitrate: 512 }),
+  camera('Nostalgic Digicam', 'Soft detail, subtle grain, lifted blacks.', ['#4fabc8', '#b2dfe7']),
+  camera('Warm Summer', 'Warm tones, rich color, soft highlights.', ['#e6b653', '#f8df8d'], { temperature: .48, saturation: 1.25, exposure: .15, blur: .9, bloom: .3 }),
+  camera('Cyber-shot Inspired', 'Cool shadows, crisp detail, high contrast.', ['#6fa4d5', '#d0e5fa'], { temperature: -.3, contrast: 1.16, blur: .3, bitrate: 512 }),
   camera('PowerShot Inspired', 'Soft optics, warm skin, bright highlights.', ['#a08d75', '#e7c5aa'], { temperature: .18, tint: -.06, blur: .85, bloom: .28 }),
-  camera('Nighttime Digicam', 'City lights, noisy shadows, late nights.', ['#524c71', '#d88c82'], { fps: 10, noise: .12, brightness: -.04, tint: .2, bitrate: 256 }),
-  camera('Early Mobile Phone', 'Pocket-sized memories from another era.', ['#7d916c', '#bac8ad'], { width: 176, aspect: '11:9', fps: 10, bitrate: 128, blur: 1.3, saturation: .8, colorBits: 6, microphone: 'Early Mobile Phone' }),
-  camera('Home Video 2008', 'Everyday moments, just as you remember.', ['#729f98', '#debc87'], { width: 640, fps: 30, bitrate: 1200, blur: .3, bloom: .1, noise: .015, microphone: 'Camcorder' }),
+  camera('Nighttime Digicam', 'Heavy grain, darker tones, 10 FPS.', ['#7778bd', '#c0b4e4'], { fps: 10, noise: .12, brightness: -.04, tint: .2, bitrate: 256 }),
+  camera('Early Mobile Phone', 'Low resolution, muted color, lo-fi audio.', ['#75aa59', '#d3e7a2'], { width: 176, aspect: '11:9', fps: 10, bitrate: 128, blur: 1.3, saturation: .8, colorBits: 6, microphone: 'Early Mobile Phone' }),
+  camera('Home Video 2008', '640 px, smooth motion, camcorder audio.', ['#48aca8', '#a8e3db'], { width: 640, fps: 30, bitrate: 1200, blur: .3, bloom: .1, noise: .015, microphone: 'Camcorder' }),
 ];
 
 export function validatePreset(input) {

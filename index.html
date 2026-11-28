@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171918">
-  <meta name="description" content="Turn today's videos into yesterday's memories. A private, GPU-powered digital camera studio that runs in your browser.">
+  <meta name="theme-color" content="#168dc7">
+  <meta name="description" content="Apply digital camera effects to your videos. Edit and export locally in your browser.">
   <title>Reminica — Digital camera studio</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css"><script type="module" src="./src/app.js"></script>
@@ -17,50 +17,49 @@
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
     <symbol id="shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6"/></symbol>
     <symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 1v5m6-5v5M9 18v5m6-5v5M1 9h5m-5 6h5m12-6h5m-5 6h5M10 10h4v4h-4z"/></symbol>
-    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 8M3 3v7h7"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 8M3 3v7h7"/></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v12H3zM3 9V4h6l2 2h10v3"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
   </defs></svg>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Reminica home"><span class="brand-mark"><svg><use href="#camera"/></svg></span>reminica<span class="beta">WEB STUDIO</span></a>
-    <div class="top-actions"><span class="privacy"><svg><use href="#shield"/></svg> Your videos stay yours</span><button id="help" class="quiet">How it works</button><button class="primary" id="import-top"><svg><use href="#plus"/></svg>Import video</button></div>
+    <a class="brand" href="./" aria-label="Reminica home"><span class="brand-mark"><svg><use href="#camera"/></svg></span>reminica<span class="beta">video studio</span></a>
+    <div class="top-actions"><span class="privacy"><svg><use href="#shield"/></svg> On your device</span><button id="help" class="quiet">Help</button><button class="primary" id="import-top"><svg><use href="#plus"/></svg>Open video</button></div>
   </header>
   <main class="workspace">
     <aside class="library panel" aria-label="Camera profiles">
-      <div class="panel-heading"><span class="eyebrow">THE CAMERA SHELF</span><span class="count">07</span></div>
-      <h1>A different kind<br>of throwback.</h1><p class="intro">Find the camera your memories deserve.</p>
+      <div class="panel-heading"><span class="eyebrow">Presets</span><span class="count">07</span></div>
+      <h1>Camera looks</h1>
       <div id="cameras" class="cameras"></div>
       <div class="preset-tools"><button id="save-preset" class="quiet">Save look</button><button id="import-preset" class="quiet">Import preset</button><button id="export-preset" class="quiet" title="Download the current settings as JSON">Save JSON</button></div>
-      <div class="local-card"><svg><use href="#chip"/></svg><div><strong id="gpu-state">Checking graphics…</strong><span id="gpu-detail">Everything happens on this device.</span></div></div>
+      <div class="local-card"><svg><use href="#chip"/></svg><div><strong id="gpu-state">Checking graphics…</strong><span id="gpu-detail">Local processing</span></div></div>
     </aside>
     <section class="editor" aria-label="Video workspace">
-      <div class="editor-heading"><div><span class="eyebrow">YOUR LITTLE TIME MACHINE</span><h2 id="clip-title">Make today feel like then.</h2></div><span class="session-label">LOCAL SESSION</span></div>
-      <div class="preview-toolbar"><span id="preview-label">LIVE LOOK PREVIEW</span><div class="segmented" aria-label="Preview mode"><button data-mode="0" aria-pressed="true">Processed</button><button data-mode="1" aria-pressed="false">Original</button><button data-mode="2" aria-pressed="false">Compare</button></div><button id="fullscreen" class="icon-button" aria-label="Fullscreen preview"><svg><use href="#expand"/></svg></button></div>
+      <div class="editor-heading"><h2 id="clip-title">Video preview</h2><span class="session-label">Local session</span></div>
+      <div class="preview-toolbar"><span id="preview-label">Preview</span><div class="segmented" aria-label="Preview mode"><button data-mode="0" aria-pressed="true">Processed</button><button data-mode="1" aria-pressed="false">Original</button><button data-mode="2" aria-pressed="false">Compare</button></div><button id="fullscreen" class="icon-button" aria-label="Fullscreen preview"><svg><use href="#expand"/></svg></button></div>
       <div class="viewfinder" id="dropzone">
-        <div class="screen" id="screen"><canvas id="preview" width="480" height="360" aria-label="Processed video preview"></canvas><div class="viewfinder-corners" aria-hidden="true"></div><span class="rec-label" id="rec-label">DEMO FRAME</span><span class="camera-label" id="camera-label">NOSTALGIC DIGICAM</span><div class="demo-copy" id="demo-copy"><span class="eyebrow">SOME THINGS LOOK BETTER AS MEMORIES.</span><strong>A little less perfect.<br>A little more you.</strong><button id="import-preview" class="glass-button"><svg><use href="#plus"/></svg>Drop a video, or browse</button><span>Local files only. Nothing gets uploaded.</span></div></div>
-        <div class="preview-meta"><span id="output-meta">480 × 360 / 13 FPS</span><span id="source-meta">Your next memory starts here</span></div>
+        <div class="screen" id="screen"><canvas id="preview" width="480" height="360" aria-label="Processed video preview"></canvas><div class="viewfinder-corners" aria-hidden="true"></div><span class="rec-label" id="rec-label">DEMO</span><span class="camera-label" id="camera-label">NOSTALGIC DIGICAM</span><div class="demo-copy" id="demo-copy"><span class="import-orb" aria-hidden="true"><svg><use href="#folder"/></svg></span><strong>Open a video</strong><button id="import-preview" class="glass-button"><svg><use href="#plus"/></svg>Browse files</button><span>or drop it here</span></div></div>
+        <div class="preview-meta"><span id="output-meta">480 × 360 / 13 FPS</span><span id="source-meta">Demo landscape</span></div>
       </div>
       <div id="compare-control" class="compare-control" hidden><label for="split">Original / Processed</label><input id="split" type="range" min="0" max="1" step="0.01" value="0.5"></div>
       <div class="transport"><button id="playback" class="play-button" disabled aria-label="Play video"><svg><use href="#play"/></svg></button><span id="current-time" class="timecode">00:00</span><input id="seek" aria-label="Video timeline" type="range" min="0" max="1" step="0.01" value="0" disabled><span id="duration" class="timecode">00:00</span><button id="monitor" class="icon-button" aria-label="Mute preview audio" aria-pressed="false"><svg><use href="#sound"/></svg></button></div>
-      <div class="media-heading"><h3>Your footage <span id="media-count">0 clips</span></h3><button id="import-more" class="quiet"><svg><use href="#plus"/></svg>Add clips</button></div>
-      <div id="media-list" class="media-list"><div class="media-empty"><svg><use href="#folder"/></svg><span>Bring a moment back.<small>Import a video to start editing.</small></span></div></div>
-      <section id="exports" class="exports" hidden aria-label="Finished exports"><h3>Ready to keep</h3><div id="export-list"></div></section>
-      <footer class="editor-footer"><span>Made for memories, not the cloud.</span><span>NO ACCOUNTS. NO UPLOADS.</span></footer>
+      <div class="media-heading"><h3>Clips <span id="media-count">0 clips</span></h3><button id="import-more" class="quiet"><svg><use href="#plus"/></svg>Add clips</button></div>
+      <div id="media-list" class="media-list"><div class="media-empty"><svg><use href="#folder"/></svg><span>No clips yet<small>Open a video to begin.</small></span></div></div>
+      <section id="exports" class="exports" hidden aria-label="Finished exports"><h3>Exports</h3><div id="export-list"></div></section>
     </section>
     <aside class="settings panel" aria-label="Look settings">
-      <div class="panel-heading"><span class="eyebrow">MAKE IT YOURS</span><button id="reset" class="icon-button" aria-label="Reset current camera settings" title="Reset camera settings"><svg><use href="#reset"/></svg></button></div><h2 id="look-name">Nostalgic Digicam</h2><p id="look-description" class="look-description">A little imperfect. A little unforgettable.</p>
+      <div class="panel-heading"><span class="eyebrow">Adjustments</span><button id="reset" class="icon-button" aria-label="Reset current camera settings" title="Reset camera settings"><svg><use href="#reset-icon"/></svg></button></div><h2 id="look-name">Nostalgic Digicam</h2><p id="look-description" class="look-description">Soft detail, subtle grain, lifted blacks.</p>
       <div id="intensity-control"></div>
       <div class="settings-scroll" id="settings-controls"></div>
-      <div class="export-box"><div class="export-summary"><span id="export-size">480 × 360</span><span id="export-fps">13 FPS</span></div><label class="field format-field">Export format<select id="format" aria-label="Export format"></select></label><button class="primary export-button" id="export" disabled><svg><use href="#download"/></svg>Export this memory</button><div id="export-progress" hidden><progress id="progress" max="1" value="0"></progress><div class="progress-label"><span id="progress-label">Preparing…</span><button id="cancel-export" class="quiet">Cancel</button></div></div><p id="export-note">Exports use your device. Keep this tab visible.</p></div>
+      <div class="export-box"><div class="export-summary"><span id="export-size">480 × 360</span><span id="export-fps">13 FPS</span></div><label class="field format-field">Format<select id="format" aria-label="Export format"></select></label><button class="primary export-button" id="export" disabled><svg><use href="#download"/></svg>Export video</button><div id="export-progress" hidden><progress id="progress" max="1" value="0"></progress><div class="progress-label"><span id="progress-label">Preparing…</span><button id="cancel-export" class="quiet">Cancel</button></div></div><p id="export-note">Keep this tab visible while exporting.</p></div>
     </aside>
   </main>
   <input id="file-input" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v,.avi" multiple hidden><input id="preset-input" type="file" accept="application/json,.json" hidden>
   <video id="source-video" playsinline preload="auto" hidden></video>
   <div id="notice" class="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span><button class="icon-button" id="dismiss-notice" aria-label="Dismiss message"><svg><use href="#close"/></svg></button></div>
-  <dialog id="help-dialog"><div class="dialog-heading"><span class="eyebrow">WELCOME TO REMINICA</span><button id="close-help" class="icon-button" aria-label="Close help"><svg><use href="#close"/></svg></button></div><h2>Good moments.<br>Old-camera energy.</h2><p>Import a video, pick a camera, and dial in the imperfections. Compare the original and processed picture, then export your memory.</p><p>All effects run locally in your browser. Reminica never uploads your videos. Camera looks are artistic interpretations.</p><p>Export records at playback speed using the processed picture and microphone effects. Keep this tab visible and your device awake until it finishes. MP4 availability depends on your browser; WebM is offered when supported. Browser encoders control the final compression, so the preview does not show export compression artifacts.</p><p>Your custom looks are saved in this browser. Clips and finished exports last for this session; download exports before closing. Preset JSON lets you keep or share your settings.</p><p class="help-shortcut"><kbd>Space</kbd> Play / pause <span>•</span> <kbd>R</kbd> Reset look</p><button id="help-done" class="primary">Let's make a memory</button></dialog>
-  <dialog id="save-dialog"><form id="save-form"><div class="dialog-heading"><span class="eyebrow">YOUR CAMERA SHELF</span><button type="button" id="close-save" class="icon-button" aria-label="Cancel saving preset"><svg><use href="#close"/></svg></button></div><h2>Keep this look.</h2><label class="field">Preset name<input id="preset-name" required maxlength="80" autocomplete="off"></label><button class="primary" type="submit">Save preset</button></form></dialog>
+  <dialog id="help-dialog"><div class="dialog-heading"><span class="eyebrow">Reminica</span><button id="close-help" class="icon-button" aria-label="Close help"><svg><use href="#close"/></svg></button></div><h2>How to use</h2><p>Open a video, choose a camera look, adjust the settings, and export. Use Compare to see the original alongside your edits.</p><p>Videos are processed on your device. Camera looks are artistic interpretations.</p><p>Exports record at playback speed. Keep this tab visible and your device awake until finished. MP4 and WebM support depends on your browser. Export compression may differ from the preview.</p><p>Presets are saved in this browser. Download exports before closing the tab. Use preset JSON to back up or share settings.</p><p class="help-shortcut"><kbd>Space</kbd> Play / pause <span>•</span> <kbd>R</kbd> Reset look</p><button id="help-done" class="primary">Got it</button></dialog>
+  <dialog id="save-dialog"><form id="save-form"><div class="dialog-heading"><span class="eyebrow">Presets</span><button type="button" id="close-save" class="icon-button" aria-label="Cancel saving preset"><svg><use href="#close"/></svg></button></div><h2>Save look</h2><label class="field">Preset name<input id="preset-name" required maxlength="80" autocomplete="off"></label><button class="primary" type="submit">Save preset</button></form></dialog>
   <noscript>Reminica needs JavaScript for local video editing. Enable JavaScript to use the studio.</noscript>
 </body>
 </html>

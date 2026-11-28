@@ -1,5 +1,5 @@
-const CACHE = 'reminica-web-v1';
-const ASSETS = ['./', './index.html', './styles.css', './icon.svg', './manifest.webmanifest', './src/app.js', './src/presets.js', './src/renderer.js', './src/audio.js', './src/microphone-worklet.js', './src/recording.js', './src/demo.js'];
+const CACHE = 'reminica-web-v2';
+const ASSETS = ['./', './index.html', './styles.css', './icon.svg', './manifest.webmanifest', './src/app.js', './src/presets.js', './src/renderer.js', './src/audio.js', './src/microphone-worklet.js', './src/recording.js', './src/demo.js', './src/aero-landscape.svg'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('reminica-web-') && key !== CACHE).map(key => caches.delete(key))))); });
 self.addEventListener('fetch', event => {

@@ -32,12 +32,12 @@ try {
   const software = /swiftshader|llvmpipe|software|softpipe/i.test(renderer.device);
   $('gpu-state').textContent = software ? 'Software graphics detected' : 'GPU effects ready';
   $('gpu-state').title = renderer.device;
-  $('gpu-detail').textContent = software ? 'Enable browser graphics acceleration for faster effects.' : 'Powered by your device. Always local.';
+  $('gpu-detail').textContent = software ? 'Enable graphics acceleration for faster effects.' : 'Local processing';
 } catch (error) { document.body.classList.add('gpu-failed'); $('gpu-state').textContent = 'Graphics unavailable'; $('gpu-detail').textContent = 'Enable graphics acceleration, then reload.'; $('rec-label').textContent = 'WEBGL2 REQUIRED'; notice(error.message, true); }
 
 function renderCameras() {
   $('cameras').replaceChildren();
-  const entries = [...cameras, ...custom.map(p => ({ name: p.name, colors: ['#76816f', '#cfb398'], settings: p, description: 'Your own little time machine.' }))];
+  const entries = [...cameras, ...custom.map(p => ({ name: p.name, colors: ['#58add1', '#a6d67e'], settings: p, description: 'Custom preset' }))];
   for (const entry of entries) {
     const button = document.createElement('button'); button.className = 'camera-card'; button.disabled = busy;
     button.setAttribute('aria-pressed', String(settings.name === entry.name)); button.dataset.preset = entry.name;
@@ -100,7 +100,7 @@ function sync() {
   $('output-meta').textContent = `${w} × ${h} / ${settings.fps} FPS`;
   $('export-size').textContent = `${w} × ${h}`; $('export-fps').textContent = `${settings.fps} FPS`;
   $('camera-label').textContent = settings.name.toUpperCase(); $('look-name').textContent = settings.name;
-  $('look-description').textContent = cameras.find(c => c.name === settings.name)?.description || 'Your own little time machine.';
+  $('look-description').textContent = cameras.find(c => c.name === settings.name)?.description || 'Custom preset';
   $('export').disabled = !selected || !renderer || renderer.lost || !formats.length || busy || loading;
   $('playback').disabled = !selected || busy || loading; $('seek').disabled = !selected || busy || loading;
   $('format').disabled = busy || loading;
@@ -117,7 +117,7 @@ else $('export-note').textContent = 'Records at playback speed. Keep this tab vi
 
 function renderClips() {
   $('media-list').replaceChildren(); $('media-count').textContent = `${clips.length} ${clips.length === 1 ? 'clip' : 'clips'}`;
-  if (!clips.length) { const empty = text('div','','media-empty'); const copy = text('span','Bring a moment back.'); copy.append(text('small','Import a video to start editing.')); empty.append(icon('folder'),copy); $('media-list').append(empty); return; }
+  if (!clips.length) { const empty = text('div','','media-empty'); const copy = text('span','No clips yet'); copy.append(text('small','Open a video to begin.')); empty.append(icon('folder'),copy); $('media-list').append(empty); return; }
   for (const clip of clips) {
     const row = text('div','','media-row'); row.setAttribute('aria-current',String(clip === selected));
     const button = document.createElement('button'); button.className='media-select'; button.disabled=busy || loading;
@@ -134,7 +134,7 @@ function renderClips() {
   }
 }
 function resetToDemo() {
-  $('demo-copy').hidden=false; $('clip-title').textContent='Make today feel like then.'; $('rec-label').textContent='DEMO FRAME'; $('source-meta').textContent='Your next memory starts here'; $('current-time').textContent='00:00'; $('duration').textContent='00:00'; $('seek').value=0; draw();
+  $('demo-copy').hidden=false; $('clip-title').textContent='Video preview'; $('rec-label').textContent='DEMO'; $('source-meta').textContent='Demo landscape'; $('current-time').textContent='00:00'; $('duration').textContent='00:00'; $('seek').value=0; draw();
 }
 async function loadClip(clip) {
   if (busy || loading || selected === clip) return;
@@ -206,7 +206,7 @@ $('export').addEventListener('click',run(async () => {
   const clip=selected, preset=validatePreset({...settings}), format=formats[Number($('format').value)];
   if(!format) throw new Error('Choose an available export format.');
   busy=true; document.body.classList.add('busy'); exportController=new AbortController();
-  $('export-progress').hidden=false; $('progress').value=0; $('progress-label').textContent='Preparing your memory…';
+  $('export-progress').hidden=false; $('progress').value=0; $('progress-label').textContent='Preparing export…';
   $('rec-label').textContent='RECORDING'; $('rec-label').classList.add('recording'); sync(); renderClips();
   let wakeLock;
   try {
@@ -219,7 +219,7 @@ $('export').addEventListener('click',run(async () => {
     const item={url,row}; downloads.push(item); remove.addEventListener('click',()=>{URL.revokeObjectURL(url);row.remove();downloads.splice(downloads.indexOf(item),1);$('exports').hidden=!downloads.length;}); row.append(remove);
     $('export-list').prepend(row); $('exports').hidden=false;
     if(downloads.length>5){const oldest=downloads.shift();URL.revokeObjectURL(oldest.url);oldest.row.remove();}
-    notice('Your memory is ready. Download it from “Ready to keep”.');
+    notice('Export ready. Download it from Exports.');
   } catch(error) { notice(error.name==='AbortError'?'Export cancelled. Your source is safe.':error.message,error.name!=='AbortError'); }
   finally { await wakeLock?.release().catch(()=>{}); busy=false;exportController=null;document.body.classList.remove('busy');$('export-progress').hidden=true;$('rec-label').textContent='PREVIEW';$('rec-label').classList.remove('recording');audio.update(settings,mode===1,quiet);sync();renderClips(); }
 }));
