@@ -1,4 +1,0 @@
-#!/usr/bin/env sh
-# Source-tree launcher, independent of the working directory.
-PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-exec "$PROJECT_DIR/.venv/bin/python" "$PROJECT_DIR/main.py" "$@"
