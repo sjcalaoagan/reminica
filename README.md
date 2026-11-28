@@ -1,143 +1,59 @@
 # Reminica
 
-An offline Linux desktop studio for turning modern video into compact digital-camera footage. Python 3, PySide6 / Qt 6, FFmpeg, and FFprobe. No account, network calls, cloud processing, or GPU requirement. Camera profiles are editable artistic interpretations, not exact hardware emulation.
+A local-first web studio for turning modern video into digital-camera memories. No accounts, uploads, telemetry, processing server, Python, FFmpeg, or desktop installation. Camera profiles are artistic interpretations, not exact hardware emulation.
 
-## Run on Arch Linux or CachyOS
+## Run
 
-For automatic setup, run this from the downloaded project folder as your normal user:
-
-```sh
-./install.sh
-```
-
-The installer uses `sudo pacman` for system dependencies, creates `.venv` with access to the distribution's Qt packages, installs Reminica, and adds its desktop launcher and icon. It may ask for your sudo password and package-manager confirmation. An internet connection is needed for installation; the app works offline afterward. Keep the project folder in place. Rerunning the installer updates the local app and launcher while preserving custom presets and settings. An existing working `.venv` is reused; incompatible environments are reported rather than deleted.
-
-### Manual setup
-
-Install the system tools and Qt's Linux runtime libraries:
+Install Node.js 22 or newer, then run:
 
 ```sh
-sudo pacman -S --needed python python-pip ffmpeg qt6-wayland libxcb libxkbcommon libxkbcommon-x11 xcb-util-cursor fontconfig
-python -m venv .venv
-.venv/bin/python -m pip install -e .
-.venv/bin/reminica
+npm run dev
 ```
 
-Run these commands from the checkout. Installation downloads Python dependencies; the installed application works entirely offline. Python 3.11 or later is required. The Python dependency is PySide6-Addons (which brings Qt Essentials and Multimedia); unused WebEngine/PDF extras are not requested. If PyPI does not yet provide PySide6 wheels for your distribution's newest Python, use Arch's matching packages instead:
+Open http://127.0.0.1:5173. There are **no npm dependencies to install**. Use localhost or HTTPS: audio worklets, canvas recording, and offline installation require a secure browser context. Opening `index.html` directly is unsupported.
 
 ```sh
-sudo pacman -S --needed pyside6 ffmpeg qt6-wayland
-python main.py
+npm test
+npm run build
+node scripts/serve.mjs --dist
 ```
 
-Alternatively, with `uv` installed:
+Deploy the contents of `dist/` to any static HTTPS host. No environment variables or backend services are needed. The included development server binds only to loopback and serves only application files; it does not expose the repository or local media. `PORT=8080 npm run dev` changes its port.
 
-```sh
-UV_CACHE_DIR=/tmp/reminica-uv-cache uv venv .venv
-UV_CACHE_DIR=/tmp/reminica-uv-cache uv pip install --python .venv/bin/python -e .
-./packaging/reminica
-```
+## Use
 
-`python main.py` also runs from source when PySide6 is available to that interpreter. The supplied source launcher uses `.venv` and works from any working directory. Videos can be passed as arguments:
+1. Import local videos or drop them onto the preview. The browser must support the input's codecs; a filename extension alone does not establish compatibility.
+2. Choose one of seven cameras. Adjust color, bloom, softness, noise, lens effects, framing, frame rate, bitrate, and microphone character. Each imported clip retains its own settings for the session.
+3. Play, seek, and switch between processed, original, and split comparison. Preview mute affects monitoring; **Export without audio** controls the exported file. Space plays/pauses; R resets the current look when focus is outside controls.
+4. Export, keeping this tab visible. A finished recording appears under **Ready to keep**; click its filename to download it. Exporting never overwrites or modifies the source file.
+5. Save a custom look in this browser, or download/import its JSON. Custom names can replace an existing custom look; built-in camera names are protected.
 
-```sh
-.venv/bin/reminica '/path/to/My video.mp4'
-```
+Custom looks persist in localStorage. Videos are accessed through object URLs and never uploaded or persisted. Up to 30 clips and the five most recent completed exports are retained in memory for the session. Download completed exports before closing the tab. The service worker caches only the app's own files for offline reuse after the first successful load. A new service worker becomes active after older app tabs close.
 
-### Wayland, Niri, and high DPI
+## Processing
 
-Qt chooses the native platform using the desktop environment. To require native Wayland explicitly:
+- **WebGL2:** the user's browser renders camera effects with GPU shaders. The same shader pipeline is used for preview and export. Some devices or browser policies use software graphics instead; the studio identifies common software renderers. Enable graphics acceleration for best performance.
+- **Web Audio + AudioWorklet:** bandwidth limiting, mono downmix, sample-and-hold rate reduction, bit depth reduction, and gain emulate microphone character. Audio effects are deliberately CPU based and inexpensive. No microphone permission is requested: the source is the imported video.
+- **Canvas capture + MediaRecorder:** exports record the processed video and audio at playback speed. Runtime checks offer MP4 where supported, with WebM/VP9 or VP8 as alternatives. Explicit H.264/AAC is preferred when available; generic MP4 may use other browser-selected codecs such as VP9/Opus. The browser chooses hardware or software encoding; hardware encoding is not guaranteed.
 
-```sh
-QT_QPA_PLATFORM=wayland .venv/bin/reminica
-```
+This first browser release targets current desktop browsers with WebGL2, Web Audio worklets, canvas capture, and MediaRecorder. Capability checks gate exports rather than assuming a browser brand. Mobile devices have tighter memory and background-execution constraints. Keep the tab visible during recording; hiding it cancels the export to prevent incomplete video. A screen wake lock is requested where available.
 
-No X11-only window APIs are used. Qt handles logical pixels, fractional scaling, and high-DPI rendering. For a manual scaling check, run with `QT_SCALE_FACTOR=1.5`. The three workspace panels resize using splitters; settings scroll vertically. Minimum logical window size is 1000 × 680. Fullscreen applies to the preview; Escape returns it to the workspace.
+## Current limits
 
-### Desktop launcher
+This is a new browser implementation, replacing the Python/Qt desktop version. The Windows installer branch was removed; the original Linux desktop implementation remains in `master` history. Desktop preset JSON is not a compatible format for this version.
 
-After installing into `.venv`, run:
+Exports run in real time, one clip at a time, and are held in memory with a 512 MB limit per export. Browser frame scheduling can drop or duplicate frames under load. Frame rate and bitrate are encoder targets, not the desktop version's exact FFmpeg controls. Output files may have different metadata/seeking behavior across browser encoders. Preview shows shader effects; export compression artifacts appear only in the downloaded recording. Browser color management controls HDR input rendering; explicit HDR tone mapping, older codecs/containers, reference analysis, batch export queues, and exact desktop filter matching are not implemented.
 
-```sh
-python packaging/install-desktop.py
-```
+The app never invokes CUDA, NVENC, or native FFmpeg. WebGL2 provides GPU access through browser APIs; this avoids a WebGPU-only requirement while retaining hardware-accelerated effects on supported devices. The renderer and encoder are separate modules so a future WebCodecs export path can add timestamp-controlled, faster-than-playback export if needed.
 
-This writes an application entry and original SVG icon under `$XDG_DATA_HOME` (default `~/.local/share`). It points to this checkout's virtual environment, so keep the directory in place. Remove the corresponding `applications/io.github.reminica.Reminica.desktop` and `icons/hicolor/scalable/apps/io.github.reminica.Reminica.svg` files to uninstall the launcher. The template `.desktop` file is also provided for distro packaging.
+## Source
 
-## Workflow
+- `src/app.js`: interface, imports, per-clip settings, custom presets, export lifecycle.
+- `src/renderer.js`: GPU effects shared by preview and export.
+- `src/audio.js`, `src/microphone-worklet.js`: local microphone effects.
+- `src/recording.js`: playback recording, cancellation, progress, cleanup.
+- `src/presets.js`: camera profiles, validation, dimensions, export formats.
+- `src/demo.js`: original, locally drawn landscape for the initial shader preview.
+- `tests/`: validation, geometry, output naming, and browser-capability tests.
 
-1. Import one or more videos, or drag local files onto the window.
-2. Select a camera profile and adjust Video, Color, Lens, Audio, and Encoding controls. Every imported video keeps its own settings. **Apply current settings to all** copies them to the imported videos; already queued exports retain their snapshots.
-3. Seek the source timeline to choose a preview position. Changes debounce for 450 ms and cancel obsolete renders. Reminica encodes up to five seconds with the same filters, resolution, frame rate, codec, bitrate, and audio chain used for export.
-4. Use **Compare frame** for a draggable still comparison. **Processed clip** plays the short encoded proxy, including its microphone treatment. **Original** plays the source with its original audio. These are separate playback modes; compare mode deliberately stays still. Both stills use the selected framing, and HDR source stills are tone mapped for a useful SDR comparison.
-5. Pick an output folder and filename pattern, then **Export current**, or **Queue current / Queue all** and **Start queue**. `{stem}`, `{preset}`, and `{n}` are supported in names. Extensions follow the selected container. Double-click a queue row to inspect its destination or error. Cancel stops the current render and waiting jobs; Retry failed / cancelled requeues unfinished jobs whose destinations are available.
-
-Presets can be duplicated with **Save as custom preset**, imported/exported as JSON from the Presets menu, or generated by **Analyze reference**. The built-in profiles remain available for resets.
-
-### Included looks
-
-| Profile | Typical output | Character |
-|---|---|---|
-| Nostalgic Digicam | 480 × 360, 13 FPS, 188 kbps | Lifted blacks, magenta bias, soft lens, isolated highlight bloom, sensor noise |
-| Warm Summer | 480 × 360, 13 FPS | Yellow warmth, brighter exposure, richer color |
-| Cyber-shot Inspired | 480 × 360, 13 FPS | Cool shadows, stronger sharpening, punchier contrast |
-| PowerShot Inspired | 480 × 360, 13 FPS | Warmer skin tones, soft optics, clipped highlights |
-| Nighttime Digicam | 480 × 360, 10 FPS | Noisy shadows, color shifts, heavier compression |
-| Early Mobile Phone | 176 × 144, 10 FPS, 64 kbps | Strong softness, low bitrate, narrow mono audio |
-| Home Video 2008 | 640 × 480, 30 FPS, 1200 kbps | Gentler imperfections and clearer microphone audio |
-
-The default microphone is downmixed to mono, resampled through 8 kHz, then upsampled to 32 kHz and duplicated into stereo. AAC-LC encoding uses 48 kbps. AAC's lossy stereo coding may introduce tiny differences between the decoded channels. Original, Cheap Microphone, Camcorder, Telephone, and Early Mobile Phone profiles are also included. **Original** preserves bandwidth and stereo at high-quality AAC; it is not bitstream copying.
-
-A zero value disables each optional effect; dedicated checkboxes control the color curve, temporal noise, compression, muting, and metadata removal. Global intensity interpolates visual effects toward neutral; resolution, frame rate, encoding, and audio remain controlled separately. Shadow, midtone, and highlight balances are warm/cool axes. Temporal exposure and white-balance changes are smooth sinusoids. The fixed seed makes repeated renders reproducible with the same FFmpeg build and settings; a proxy starting midway through a video restarts temporal noise and drift at that point.
-
-**Original aspect** follows the source's display aspect ratio. **Resolution aspect** follows the specified width and height. Other aspect selections adjust the height for the selected width. Set both dimensions to zero to use the source's display dimensions. Output dimensions are rounded down to even values for YUV420 compatibility. Frame-rate conversion drops/duplicates frames without changing playback speed. H.263 needs one of its standard resolutions, such as 176 × 144 with Resolution aspect.
-
-H.264, MPEG-4 Part 2, MJPEG, H.263, and H.265 are supported when the installed FFmpeg provides their encoders. MP4, MOV, AVI, and MKV combinations are validated. CRF is available for H.264/H.265; MJPEG uses the quality control (2 is best, 31 is smallest) rather than a target bitrate. Estimated file size is available for bitrate-controlled codecs; CRF and MJPEG sizes depend on content. Old codecs in old containers may have less consistent player compatibility than the default H.264/AAC MP4.
-
-### Reference analysis
-
-FFprobe measures dimensions, display aspect, frame rate, codecs, available stream bitrates, pixel format, sample rate, and channels. FFmpeg measures mean RMS loudness and peak level in dBFS over the first 20 seconds, plus median 85% spectral-energy roll-off as a content-dependent approximation of audio bandwidth. This is not integrated LUFS or a reliable reconstruction of the original microphone cutoff. Missing video stream bitrate uses total file bitrate as a labeled estimate. Unsupported reference codecs fall back to H.264; audio sample rates are normalized to AAC-supported rates.
-
-The generated preset starts with neutral artistic effects. Reference analysis does not claim to recover the original sensor, lens, camera model, color science, white balance, or the microphone's effective recording sample rate.
-
-## Reliability and data
-
-- All GUI media processes use nonblocking `QProcess` with argument lists; there is no shell execution. FFmpeg machine-readable progress supplies percentage, speed, and ETA. The synchronous `probe()` helper is reserved for tests/CLI use.
-- Exports encode to unique hidden temporary files beside the destination, then publish exclusively without replacing an existing file. Source paths are protected. Cancellation and failure remove partial files. Atomic publication currently requires a destination filesystem supporting hard links (including standard Linux ext4/Btrfs/XFS). Unsupported filesystems produce a useful failure; use a local Linux output folder and copy the completed file afterward.
-- Filenames with spaces and Unicode are supported. Existing outputs are never silently overwritten. Naming collisions are reported before batch jobs are added. Retry preserves each job's saved settings.
-- Missing executables are detected at startup; encoder availability is checked. Actual preview/export invocation validates the generated filter graph against the installed FFmpeg, with readable failure details. HDR transfer tags `smpte2084` and `arib-std-b67` trigger zscale/Hable tone mapping before camera effects; HDR inputs need correct transfer/primary metadata and FFmpeg's zscale/tonemap filters.
-- Custom presets: `$XDG_CONFIG_HOME/reminica/presets.json`. UI settings: Qt `QSettings` under `$XDG_CONFIG_HOME/Reminica/Reminica.conf`. Cache: session-local directories under `$XDG_CACHE_HOME/reminica`, capped at eight recent proxy clips. Normal exit cleans the session directory. Force-killing the app or losing power can leave session caches or hidden partial outputs; these may be removed when the application is not running.
-- The export queue and per-file settings are session state; save reusable settings as JSON presets. No telemetry or automatic update checks are implemented.
-
-## Validation
-
-```sh
-.venv/bin/python -m unittest discover -s tests -v
-```
-
-Tests generate their own footage and audio. They encode and fully decode the camera/audio profiles, codec/container combinations, optional effects, framing modes, seeded renders, HDR tone mapping, silent inputs, and CRF; FFprobe checks dimensions, FPS, duration, H.264 profile, sample rate, and channel count. Qt event-loop tests cover progress, cancellation/retry cleanup, missing executables, output collisions, obsolete previews, and cache reuse. Test fixtures stay in temporary directories.
-
-Run the standalone GUI integration check (separate from the QCoreApplication test suite):
-
-```sh
-QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME= .venv/bin/python tests/ui_smoke.py
-# Optional: QT_SCALE_FACTOR=1.5 and --screenshots /tmp/reminica-screenshots
-```
-
-The interface has also been exercised offscreen through import → settings → preview → export, visually inspected in light/dark themes, and checked for fullscreen restoration. Both source and processed playback delivered decoded video frames, reference analysis returned measured levels and bandwidth, and the offscreen interface was checked at 1000 × 680 and at 150% scale. Native Wayland/Niri window behavior, audible speaker output, and a physical 4K display still need a session on the target desktop.
-
-## Current boundaries
-
-This version prioritizes the working video, microphone, reference, and batch workflows. Full-motion split-screen synchronization is intentionally replaced by still comparison plus a processed clip. Hardware encoding, HE-AAC/alternative audio codecs, date overlays, still-image export, persistent queues, AppImage builds, and exact camera/sensor emulation are not implemented. CCD smear, chromatic shifts, and bit reduction are artistic approximations. Presets do not add VHS scanlines, film scratches, or tape tracking effects.
-
-## Code layout
-
-- `reminica/models/preset.py`: typed parameters, bounds, camera/audio profiles, JSON validation.
-- `reminica/core/pipeline.py`: shared framing, effects, audio, codec/container validation, FFmpeg arguments.
-- `reminica/core/process.py`: asynchronous process lifecycle and progress parsing.
-- `reminica/core/preview.py`: debouncing, cancellation, encoded proxies, still extraction, bounded cache.
-- `reminica/core/export_queue.py`: immutable per-job settings snapshots, sequential exports, exclusive publication, cancellation/retry.
-- `reminica/core/media.py`, `analyzer.py`, `storage.py`: metadata, reference presets, XDG storage.
-- `reminica/ui/`: Qt workspace, parameter controls, comparison canvas, and themes.
-
-Filter and process behavior follows the [FFmpeg filter reference](https://ffmpeg.org/ffmpeg-filters.html), [Qt QProcess documentation](https://doc.qt.io/qtforpython-6/PySide6/QtCore/QProcess.html), and [Qt multimedia player documentation](https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaPlayer.html).
+Browser API references: [WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API), [canvas capture](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/captureStream), [MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder), [AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet).

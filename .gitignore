@@ -1,6 +1,10 @@
+node_modules/
+dist/
 .venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
 build/
-dist/
+.DS_Store
+.sites.local.json
+.sites-runtime/
