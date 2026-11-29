@@ -94,7 +94,7 @@ export class Renderer {
   draw(source, p, { mode = 0, split = .5, time = 0 } = {}) {
     if (this.lost) return;
     const gl = this.gl;
-    const sw = source.videoWidth || source.width, sh = source.videoHeight || source.height;
+    const sw = source.videoWidth || source.naturalWidth || source.width, sh = source.videoHeight || source.naturalHeight || source.height;
     if (!sw || !sh) return;
     const [width, height] = dimensions(p, sw, sh);
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }

@@ -3,9 +3,11 @@ import { Renderer } from './renderer.js';
 import { AudioEngine } from './audio.js';
 import { recordVideo, waitFor } from './recording.js';
 import { makeDemo } from './demo.js';
+import { mediaKind, photoFormats, exportPhoto } from './media.js';
 
 const $ = id => document.getElementById(id);
 const video = $('source-video'), audio = new AudioEngine(), formats = recordingFormats();
+const photo = new Image();
 const clips = [], downloads = [];
 let settings = { ...defaults }, selected = null, mode = 0, busy = false, loading = false, quiet = false;
 let renderer, exportController, lastFrame = -1, noticeTimer;
@@ -22,9 +24,10 @@ function run(action) { return (...args) => { try { return Promise.resolve(action
 const icon = name => { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); const use = document.createElementNS(svg.namespaceURI, 'use'); use.setAttribute('href', `#${name}`); svg.append(use); return svg; };
 const text = (tag, content, className) => { const node = document.createElement(tag); node.textContent = content; if (className) node.className = className; return node; };
 function saveCurrent() { if (selected) selected.settings = { ...settings }; }
+function source() { return selected?.kind === 'photo' ? photo : selected && video.readyState >= 2 ? video : demo; }
 function draw() {
   if (!renderer || busy) return;
-  renderer.draw(selected && video.readyState >= 2 ? video : demo, settings, { mode, split: Number($('split').value), time: selected ? video.currentTime : 0 });
+  renderer.draw(source(), settings, { mode, split: Number($('split').value), time: selected?.kind === 'video' ? video.currentTime : 0 });
 }
 const demo = makeDemo();
 try {
@@ -83,27 +86,36 @@ const row = text('div', '', 'field-row'); framing.append(row);
 select('width', 'Resolution', [176,320,480,640,960,1280,1920].map(w => [w, `${w} px wide`]), row);
 select('aspect', 'Aspect', [['4:3','4:3'],['16:9','16:9'],['1:1','Square'],['11:9','11:9'],['source','Original']], row);
 select('framing', 'Framing', [['crop','Center crop'],['fit','Fit with padding'],['stretch','Stretch']], framing);
-slider('fps', 'Frame rate', framing);
+const frameRate = slider('fps', 'Frame rate', framing);
 const sound = group('Microphone');
 select('microphone', 'Microphone character', Object.keys(microphones).map(name => [name, name]), sound); slider('volume', 'Gain (dB)', sound);
 const muteLabel = text('label', '', 'checkbox'), mute = document.createElement('input'); mute.type = 'checkbox'; mute.id = 'setting-mute'; muteLabel.append(mute, text('span','Export without audio')); sound.append(muteLabel); controls.set('mute',{input:mute});
 mute.addEventListener('change', () => { if (busy || loading) return; settings.mute = mute.checked; sync(); });
-slider('bitrate', 'Video bitrate (kbps)', group('Compression'));
+const compression = group('Compression');
+slider('bitrate', 'Video bitrate (kbps)', compression);
 
 function sync() {
+  const isPhoto = selected?.kind === 'photo';
   for (const [key, { input, output, percent }] of controls) {
     if (input.type === 'checkbox') input.checked = settings[key]; else input.value = settings[key];
     if (output) output.textContent = percent ? `${Math.round(settings[key] * 100)}%` : Number(settings[key].toFixed(3)).toString();
     input.disabled = busy || loading;
   }
-  const [w, h] = dimensions(settings, video.videoWidth || 4, video.videoHeight || 3);
-  $('output-meta').textContent = `${w} × ${h} / ${settings.fps} FPS`;
+  const media = source();
+  const [w, h] = dimensions(settings, media.videoWidth || media.naturalWidth || media.width, media.videoHeight || media.naturalHeight || media.height);
+  $('output-meta').textContent = `${w} × ${h}${isPhoto ? '' : ` / ${settings.fps} FPS`}`;
   $('export-size').textContent = `${w} × ${h}`; $('export-fps').textContent = `${settings.fps} FPS`;
+  $('export-fps').hidden = isPhoto; $('transport').hidden = isPhoto;
+  frameRate.hidden = isPhoto; sound.parentElement.hidden = isPhoto; compression.parentElement.hidden = isPhoto;
+  framing.parentElement.querySelector('summary').textContent = isPhoto ? 'Frame' : 'Frame & motion';
+  $('video-format-field').hidden = isPhoto; $('photo-format-field').hidden = !isPhoto;
+  $('export-label').textContent = isPhoto ? 'Export photo' : 'Export video';
+  $('export-note').textContent = isPhoto ? 'Saves the processed photo at the selected resolution.' : formats.length ? 'Records at playback speed. Keep this tab visible.' : 'Video recording is unavailable in this browser. Photos can still be exported.';
   $('camera-label').textContent = settings.name.toUpperCase(); $('look-name').textContent = settings.name;
   $('look-description').textContent = cameras.find(c => c.name === settings.name)?.description || 'Custom preset';
-  $('export').disabled = !selected || !renderer || renderer.lost || !formats.length || busy || loading;
-  $('playback').disabled = !selected || busy || loading; $('seek').disabled = !selected || busy || loading;
-  $('format').disabled = busy || loading;
+  $('export').disabled = !selected || !renderer || renderer.lost || (!isPhoto && !formats.length) || busy || loading;
+  $('playback').disabled = !selected || isPhoto || busy || loading; $('seek').disabled = !selected || isPhoto || busy || loading;
+  $('format').disabled = busy || loading; $('photo-format').disabled = busy || loading;
   for (const id of ['import-top','import-preview','import-more','reset','save-preset','import-preset','export-preset']) $(id).disabled = busy || loading;
   for (const node of document.querySelectorAll('[data-mode]')) node.disabled = busy || loading;
   $('split').disabled = busy || loading;
@@ -112,20 +124,20 @@ function sync() {
 function refresh() { renderCameras(); sync(); }
 
 formats.forEach((format, index) => { const option = text('option', format.label); option.value = index; $('format').append(option); });
-if (!formats.length) { $('format').append(text('option','Recording unavailable')); $('export-note').textContent = 'This browser supports preview only. Try a browser with MediaRecorder.'; }
-else $('export-note').textContent = 'Records at playback speed. Keep this tab visible.';
+photoFormats.forEach((format, index) => { const option = text('option', format.label); option.value = index; $('photo-format').append(option); });
+if (!formats.length) $('format').append(text('option','Recording unavailable'));
 
 function renderClips() {
-  $('media-list').replaceChildren(); $('media-count').textContent = `${clips.length} ${clips.length === 1 ? 'clip' : 'clips'}`;
-  if (!clips.length) { const empty = text('div','','media-empty'); const copy = text('span','No clips yet'); copy.append(text('small','Open a video to begin.')); empty.append(icon('folder'),copy); $('media-list').append(empty); return; }
+  $('media-list').replaceChildren(); $('media-count').textContent = `${clips.length} ${clips.length === 1 ? 'file' : 'files'}`;
+  if (!clips.length) { const empty = text('div','','media-empty'); const copy = text('span','No media yet'); copy.append(text('small','Open a photo or video to begin.')); empty.append(icon('folder'),copy); $('media-list').append(empty); return; }
   for (const clip of clips) {
     const row = text('div','','media-row'); row.setAttribute('aria-current',String(clip === selected));
     const button = document.createElement('button'); button.className='media-select'; button.disabled=busy || loading;
-    const copy = text('span',''); copy.append(text('strong',clip.file.name),text('small', `${(clip.file.size / 1024 / 1024).toFixed(1)} MB${clip.duration ? ` · ${timecode(clip.duration)}` : ''}`)); button.append(icon('camera'),copy); button.addEventListener('click',run(() => loadClip(clip)));
+    const copy = text('span',''); copy.append(text('strong',clip.file.name),text('small', `${clip.kind === 'photo' ? 'Photo' : 'Video'} · ${(clip.file.size / 1024 / 1024).toFixed(1)} MB${clip.duration ? ` · ${timecode(clip.duration)}` : ''}`)); button.append(icon('camera'),copy); button.addEventListener('click',run(() => loadClip(clip)));
     const remove = document.createElement('button'); remove.className='icon-button'; remove.setAttribute('aria-label',`Remove ${clip.file.name}`); remove.append(icon('close')); remove.disabled=busy || loading;
     remove.addEventListener('click',run(async () => {
       if (busy || loading) return;
-      if (selected === clip) { video.pause(); video.removeAttribute('src'); video.load(); selected=null; }
+      if (selected === clip) { video.pause(); video.removeAttribute('src'); video.load(); photo.removeAttribute('src'); selected=null; }
       URL.revokeObjectURL(clip.url); clips.splice(clips.indexOf(clip),1);
       if (!selected && clips.length) await loadClip(clips[0]);
       else if (!selected) resetToDemo();
@@ -134,31 +146,41 @@ function renderClips() {
   }
 }
 function resetToDemo() {
-  $('demo-copy').hidden=false; $('clip-title').textContent='Video preview'; $('rec-label').textContent='DEMO'; $('source-meta').textContent='Demo landscape'; $('current-time').textContent='00:00'; $('duration').textContent='00:00'; $('seek').value=0; draw();
+  $('demo-copy').hidden=false; $('clip-title').textContent='Photo & video preview'; $('clip-title').title=''; $('rec-label').textContent='DEMO'; $('source-meta').textContent='Demo landscape'; $('current-time').textContent='00:00'; $('duration').textContent='00:00'; $('seek').value=0; draw();
 }
 async function loadClip(clip) {
   if (busy || loading || selected === clip) return;
   saveCurrent(); video.pause(); loading=true; sync(); renderClips();
   try {
-    const ready = waitFor(video,'loadeddata'); video.src=clip.url; video.load(); await ready;
-    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error('This file has no readable video duration. Try MP4, MOV, or WebM.');
-    if (!video.videoWidth) throw new Error('This file does not contain browser-playable video.');
-    selected=clip; clip.duration=video.duration; settings={...clip.settings};
+    if (clip.kind === 'photo') {
+      video.removeAttribute('src'); video.load(); photo.src=clip.url;
+      try { await photo.decode(); }
+      catch { throw new Error('The browser could not decode this photo. Try JPEG, PNG, or WebP.'); }
+      if (!photo.naturalWidth || !photo.naturalHeight) throw new Error('This photo has no readable dimensions.');
+    } else {
+      photo.removeAttribute('src');
+      const ready = waitFor(video,'loadeddata'); video.src=clip.url; video.load(); await ready;
+      if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error('This file has no readable video duration. Try MP4, MOV, or WebM.');
+      if (!video.videoWidth) throw new Error('This file does not contain browser-playable video.');
+      clip.duration=video.duration;
+    }
+    selected=clip; settings={...clip.settings};
     $('clip-title').textContent=clip.file.name; $('clip-title').title=clip.file.name;
     $('demo-copy').hidden=true; $('rec-label').textContent='PREVIEW';
-    $('source-meta').textContent=`${video.videoWidth} × ${video.videoHeight} SOURCE`;
-    $('seek').max=video.duration; $('seek').value=0; $('duration').textContent=timecode(video.duration);
-  } catch(error) { selected=null; video.removeAttribute('src'); video.load(); resetToDemo(); throw error; }
+    const media=source();
+    $('source-meta').textContent=`${media.naturalWidth || media.videoWidth} × ${media.naturalHeight || media.videoHeight} SOURCE`;
+    $('seek').max=clip.duration || 1; $('seek').value=0; $('current-time').textContent='00:00'; $('duration').textContent=timecode(clip.duration);
+  } catch(error) { selected=null; video.removeAttribute('src'); video.load(); photo.removeAttribute('src'); resetToDemo(); throw error; }
   finally { loading=false; lastFrame=-1; renderClips(); refresh(); }
 }
 async function importFiles(files) {
   if (busy || loading) return;
-  const valid=[...files].filter(file => file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(file.name));
-  if (!valid.length) throw new Error('Choose a video file. MP4, MOV, and WebM are good starting points.');
-  if (clips.length + valid.length > 30) throw new Error('Keep up to 30 clips in one session. Remove a clip before adding more.');
-  const newClips=valid.map(file => ({file,url:URL.createObjectURL(file),settings:{...settings}}));
+  const valid=[...files].filter(file => mediaKind(file));
+  if (!valid.length) throw new Error('Choose a photo or video. JPEG, PNG, MP4, MOV, and WebM are good starting points.');
+  if (clips.length + valid.length > 30) throw new Error('Keep up to 30 media files in one session. Remove a file before adding more.');
+  const newClips=valid.map(file => ({file,kind:mediaKind(file),url:URL.createObjectURL(file),settings:{...settings}}));
   clips.push(...newClips); renderClips(); await loadClip(newClips[0]);
-  if (valid.length !== files.length) notice('Imported the video files; other file types were skipped.');
+  if (valid.length !== files.length) notice('Imported photos and videos; other file types were skipped.');
 }
 for (const id of ['import-top','import-preview','import-more']) $(id).addEventListener('click',() => { if (!busy && !loading) $('file-input').click(); });
 $('file-input').addEventListener('change',run(async event => { const files=[...event.target.files]; event.target.value=''; if(files.length) await importFiles(files); }));
@@ -168,7 +190,7 @@ $('dropzone').addEventListener('drop',run(async event => { event.preventDefault(
 window.addEventListener('dragover',event => event.preventDefault()); window.addEventListener('drop',event => event.preventDefault());
 
 async function togglePlayback() {
-  if (!selected || busy || loading) return;
+  if (selected?.kind !== 'video' || busy || loading) return;
   if (!video.paused) video.pause();
   else { await audio.init(video); audio.update(settings,mode===1,quiet); if(video.ended) video.currentTime=0; await video.play(); }
 }
@@ -176,7 +198,7 @@ $('playback').addEventListener('click',run(togglePlayback));
 for (const event of ['play','pause','ended']) video.addEventListener(event,() => { const playing=!video.paused && !video.ended; $('playback').replaceChildren(icon(playing?'pause':'play')); $('playback').setAttribute('aria-label',playing?'Pause video':'Play video'); });
 video.addEventListener('seeked',draw);
 video.addEventListener('timeupdate',() => { $('current-time').textContent=timecode(video.currentTime); $('seek').value=video.currentTime; });
-$('seek').addEventListener('input',() => { if (!busy && !loading) { video.currentTime=Number($('seek').value); $('current-time').textContent=timecode(video.currentTime); } });
+$('seek').addEventListener('input',() => { if (selected?.kind === 'video' && !busy && !loading) { video.currentTime=Number($('seek').value); $('current-time').textContent=timecode(video.currentTime); } });
 for (const button of document.querySelectorAll('[data-mode]')) button.addEventListener('click',() => {
   if(busy || loading) return; mode=Number(button.dataset.mode);
   document.querySelectorAll('[data-mode]').forEach(node => node.setAttribute('aria-pressed',String(node===button)));
@@ -203,15 +225,18 @@ $('export-preset').addEventListener('click',()=>downloadBlob(new Blob([JSON.stri
 
 $('export').addEventListener('click',run(async () => {
   if (!selected || busy || loading || !renderer) return;
-  const clip=selected, preset=validatePreset({...settings}), format=formats[Number($('format').value)];
+  const clip=selected, preset=validatePreset({...settings}), isPhoto=clip.kind === 'photo';
+  const format=isPhoto ? photoFormats[Number($('photo-format').value)] : formats[Number($('format').value)];
   if(!format) throw new Error('Choose an available export format.');
   busy=true; document.body.classList.add('busy'); exportController=new AbortController();
   $('export-progress').hidden=false; $('progress').value=0; $('progress-label').textContent='Preparing export…';
-  $('rec-label').textContent='RECORDING'; $('rec-label').classList.add('recording'); sync(); renderClips();
+  $('rec-label').textContent=isPhoto ? 'EXPORTING' : 'RECORDING'; $('rec-label').classList.add('recording'); sync(); renderClips();
   let wakeLock;
   try {
-    wakeLock=await navigator.wakeLock?.request('screen').catch(()=>null);
-    const blob=await recordVideo({video,renderer,audio,preset,format,signal:exportController.signal,onProgress:value=>{$('progress').value=value;$('progress-label').textContent=`${Math.round(value*100)}% · ${timecode(video.currentTime)} / ${timecode(video.duration)}`;}});
+    if (!isPhoto) wakeLock=await navigator.wakeLock?.request('screen').catch(()=>null);
+    const blob=isPhoto
+      ? await exportPhoto({source:photo,renderer,preset,format,signal:exportController.signal})
+      : await recordVideo({video,renderer,audio,preset,format,signal:exportController.signal,onProgress:value=>{$('progress').value=value;$('progress-label').textContent=`${Math.round(value*100)}% · ${timecode(video.currentTime)} / ${timecode(video.duration)}`;}});
     const name=exportName(clip.file.name,preset.name,format.extension), url=URL.createObjectURL(blob);
     const row=text('div','','export-item'), anchor=text('a',name); anchor.href=url; anchor.download=name;
     row.append(icon('download'),anchor,text('span',`${(blob.size/1024/1024).toFixed(1)} MB`));
@@ -235,7 +260,7 @@ window.addEventListener('keydown',run(async event=> {
 window.addEventListener('beforeunload',event=>{if(busy || downloads.length){event.preventDefault();event.returnValue='';}});
 window.addEventListener('pagehide',event=>{if(!event.persisted){clips.forEach(clip=>URL.revokeObjectURL(clip.url));downloads.forEach(item=>URL.revokeObjectURL(item.url));}});
 function animate() {
-  if(selected && !video.paused && !busy && video.readyState>=2){const frame=Math.floor(video.currentTime*settings.fps);if(frame!==lastFrame){lastFrame=frame;draw();}}
+  if(selected?.kind === 'video' && !video.paused && !busy && !loading && video.readyState>=2){const frame=Math.floor(video.currentTime*settings.fps);if(frame!==lastFrame){lastFrame=frame;draw();}}
   requestAnimationFrame(animate);
 }
 refresh(); animate();
