@@ -25,7 +25,7 @@
   </defs></svg>
   <header class="topbar">
     <a class="brand" href="./" aria-label="Reminica home"><span class="brand-mark"><svg><use href="#camera"/></svg></span>reminica<span class="beta">camera studio</span></a>
-    <div class="top-actions"><span class="privacy"><svg><use href="#shield"/></svg> On your device</span><button id="help" class="quiet">Help</button><button class="primary" id="import-top"><svg><use href="#plus"/></svg>Open media</button></div>
+    <div class="top-actions"><span class="privacy"><svg><use href="#shield"/></svg> On your device</span><button id="help" class="quiet">Help</button><button id="about" class="quiet" aria-haspopup="dialog" aria-controls="about-dialog">About</button><button class="primary" id="import-top"><svg><use href="#plus"/></svg>Open media</button></div>
   </header>
   <main class="workspace">
     <aside class="library panel" aria-label="Camera profiles">
@@ -33,10 +33,9 @@
       <h1>Camera looks</h1>
       <div id="cameras" class="cameras"></div>
       <div class="preset-tools"><button id="save-preset" class="quiet">Save look</button><button id="import-preset" class="quiet">Import preset</button><button id="export-preset" class="quiet" title="Download the current settings as JSON">Save JSON</button></div>
-      <div class="local-card"><svg><use href="#chip"/></svg><div><strong id="gpu-state">Checking graphics…</strong><span id="gpu-detail">Local processing</span></div></div>
     </aside>
     <section class="editor" aria-label="Photo and video workspace">
-      <div class="editor-heading"><h2 id="clip-title">Photo &amp; video preview</h2><span class="session-label">Local session</span></div>
+      <div class="editor-heading"><h2 id="clip-title">Photo &amp; video preview</h2></div>
       <div class="preview-toolbar"><span id="preview-label">Preview</span><div class="segmented" aria-label="Preview mode"><button data-mode="0" aria-pressed="true">Processed</button><button data-mode="1" aria-pressed="false">Original</button><button data-mode="2" aria-pressed="false">Compare</button></div><button id="fullscreen" class="icon-button" aria-label="Fullscreen preview"><svg><use href="#expand"/></svg></button></div>
       <div class="viewfinder" id="dropzone">
         <div class="screen" id="screen"><canvas id="preview" width="480" height="360" aria-label="Processed photo or video preview"></canvas><div class="viewfinder-corners" aria-hidden="true"></div><span class="rec-label" id="rec-label">DEMO</span><span class="camera-label" id="camera-label">NOSTALGIC DIGICAM</span><div class="demo-copy" id="demo-copy"><span class="import-orb" aria-hidden="true"><svg><use href="#folder"/></svg></span><strong>Open a photo or video</strong><button id="import-preview" class="glass-button"><svg><use href="#plus"/></svg>Browse files</button><span>or drop it here</span></div></div>
@@ -58,6 +57,15 @@
   <input id="file-input" type="file" accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.avif,.gif,.bmp,.tif,.tiff,.heic,.heif,.svg,.mp4,.mov,.webm,.mkv,.m4v,.avi" multiple hidden><input id="preset-input" type="file" accept="application/json,.json" hidden>
   <video id="source-video" playsinline preload="auto" hidden></video>
   <div id="notice" class="notice" role="status" aria-live="polite" hidden><span id="notice-text"></span><button class="icon-button" id="dismiss-notice" aria-label="Dismiss message"><svg><use href="#close"/></svg></button></div>
+  <dialog id="about-dialog" aria-labelledby="about-title" aria-describedby="about-description">
+    <div class="dialog-heading"><span class="eyebrow">Reminica</span><button id="close-about" class="icon-button" aria-label="Close about"><svg><use href="#close"/></svg></button></div>
+    <h2 id="about-title">About Reminica</h2>
+    <p id="about-description">Turn your photos and videos into nostalgic digital-camera memories. Explore camera-inspired looks, adjust color and texture, compare your edits, and export a new file while keeping your original untouched.</p>
+    <p>Everything is processed in your browser, on your device. No accounts, uploads, or tracking. Camera looks are artistic interpretations of digital cameras.</p>
+    <p><strong>Local session.</strong> Imported photos, videos, and completed exports stay in memory for this session. Download your exports before closing the tab. Saved custom looks stay in this browser.</p>
+    <div class="local-card"><svg><use href="#chip"/></svg><div><strong id="gpu-state">Checking graphics…</strong><span id="gpu-detail">Local processing</span></div></div>
+    <button id="about-done" class="primary">Got it</button>
+  </dialog>
   <dialog id="help-dialog"><div class="dialog-heading"><span class="eyebrow">Reminica</span><button id="close-help" class="icon-button" aria-label="Close help"><svg><use href="#close"/></svg></button></div><h2>How to use</h2><p>Open a photo or video, choose a camera look, adjust the settings, and export. Use Compare to see the original alongside your edits.</p><p>Photos and videos are processed on your device. Camera looks are artistic interpretations.</p><p>Photos export as PNG or JPEG at the selected resolution. Video exports record at playback speed. Keep this tab visible and your device awake until finished. MP4 and WebM support depends on your browser. Export compression may differ from the preview.</p><p>Presets are saved in this browser. Download exports before closing the tab. Use preset JSON to back up or share settings.</p><p class="help-shortcut"><kbd>Space</kbd> Play / pause <span>•</span> <kbd>R</kbd> Reset look</p><button id="help-done" class="primary">Got it</button></dialog>
   <dialog id="save-dialog"><form id="save-form"><div class="dialog-heading"><span class="eyebrow">Presets</span><button type="button" id="close-save" class="icon-button" aria-label="Cancel saving preset"><svg><use href="#close"/></svg></button></div><h2>Save look</h2><label class="field">Preset name<input id="preset-name" required maxlength="80" autocomplete="off"></label><button class="primary" type="submit">Save preset</button></form></dialog>
   <noscript>Reminica needs JavaScript for local photo and video editing. Enable JavaScript to use the studio.</noscript>

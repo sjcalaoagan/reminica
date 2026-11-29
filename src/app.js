@@ -249,6 +249,8 @@ $('export').addEventListener('click',run(async () => {
   finally { await wakeLock?.release().catch(()=>{}); busy=false;exportController=null;document.body.classList.remove('busy');$('export-progress').hidden=true;$('rec-label').textContent='PREVIEW';$('rec-label').classList.remove('recording');audio.update(settings,mode===1,quiet);sync();renderClips(); }
 }));
 $('cancel-export').addEventListener('click',()=>exportController?.abort());
+$('about').addEventListener('click',()=> $('about-dialog').showModal());
+for(const id of ['close-about','about-done']) $(id).addEventListener('click',()=> $('about-dialog').close());
 $('help').addEventListener('click',()=> $('help-dialog').showModal());
 for(const id of ['close-help','help-done']) $(id).addEventListener('click',()=> $('help-dialog').close());
 $('dismiss-notice').addEventListener('click',()=>{$('notice').hidden=true;});
