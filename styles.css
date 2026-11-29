@@ -19,15 +19,15 @@
 body { margin: 0; min-width: 320px; min-height: 100dvh; padding: 24px; background: #65b9e6 url("./src/aero-landscape.svg") center / cover fixed; }
 button, input, select { font: inherit; }
 button, a, input[type=range], select { touch-action: manipulation; }
-button {
+button, .support-link {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 34px; border: 1px solid #9ebacb; border-radius: 6px;
   background: var(--silver); box-shadow: inset 0 1px 0 #fff, 0 1px 2px #28566c15;
   color: var(--text); font-size: .875rem; font-weight: 600; text-shadow: 0 1px 0 #ffffffb3;
   cursor: pointer; transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
-button:hover:not(:disabled) { border-color: #3b9dc9; background: linear-gradient(#fff, #e5f7ff 48%, #c3e7f7 49%, #e5f6ff); box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #56caf52b; }
-button:active:not(:disabled) { box-shadow: inset 0 2px 5px #1d577933; }
+button:hover:not(:disabled), .support-link:hover { border-color: #3b9dc9; background: linear-gradient(#fff, #e5f7ff 48%, #c3e7f7 49%, #e5f6ff); box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #56caf52b; }
+button:active:not(:disabled), .support-link:active { box-shadow: inset 0 2px 5px #1d577933; }
 button:disabled { cursor: not-allowed; opacity: .5; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #076ead; outline-offset: 3px; }
 button svg, svg.icon { width: 18px; height: 18px; flex: none; }
@@ -91,6 +91,7 @@ h3 { font-size: .9375rem; }
 .camera-copy small { color: var(--muted); font-size: .75rem; font-weight: 400; }
 .preset-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--line); }
 .preset-tools button { font-size: .8125rem; padding: 5px 7px; }
+.support-link { width: 100%; min-height: 44px; margin-top: 16px; text-decoration: none; }
 .local-card { display: flex; gap: 9px; margin-top: 24px; padding: 13px 10px; border: 1px solid #b4d3a7; border-radius: 6px; background: linear-gradient(#f7fff0, #e3f1d8); color: var(--green); }
 .local-card > svg { width: 20px; height: 20px; flex: none; }
 .local-card div { display: flex; flex-direction: column; gap: 4px; }
