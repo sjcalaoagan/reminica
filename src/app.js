@@ -243,8 +243,9 @@ $('export').addEventListener('click',run(async () => {
     const remove=document.createElement('button'); remove.className='icon-button'; remove.setAttribute('aria-label',`Discard export ${name}`);remove.append(icon('close'));
     const item={url,row}; downloads.push(item); remove.addEventListener('click',()=>{URL.revokeObjectURL(url);row.remove();downloads.splice(downloads.indexOf(item),1);$('exports').hidden=!downloads.length;}); row.append(remove);
     $('export-list').prepend(row); $('exports').hidden=false;
+    anchor.click();
     if(downloads.length>5){const oldest=downloads.shift();URL.revokeObjectURL(oldest.url);oldest.row.remove();}
-    notice('Export ready. Download it from Exports.');
+    notice('Export complete. If your download doesn’t start, use the link in Exports.');
   } catch(error) { notice(error.name==='AbortError'?'Export cancelled. Your source is safe.':error.message,error.name!=='AbortError'); }
   finally { await wakeLock?.release().catch(()=>{}); busy=false;exportController=null;document.body.classList.remove('busy');$('export-progress').hidden=true;$('rec-label').textContent='PREVIEW';$('rec-label').classList.remove('recording');audio.update(settings,mode===1,quiet);sync();renderClips(); }
 }));
